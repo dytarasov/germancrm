@@ -18,8 +18,13 @@ _EXCLUDED_FROM_DEBT = ["closed", "cancelled", "refunded"]
 _UPDATABLE = {"name", "contacts", "telegram_url", "note"}
 
 _LIST_SQL = """
-SELECT c.*, COALESCE(s.active_orders, 0) AS active_orders, COALESCE(s.debt, 0) AS debt_usd
+SELECT c.*, COALESCE(s.active_orders, 0) AS active_orders,
+       COALESCE(s.debt, 0) + GREATEST(COALESCE(l.due, 0), 0) AS debt_usd
 FROM clients c
+LEFT JOIN LATERAL (
+    SELECT SUM(purchase_usd + income_usd - paid_usd) AS due
+    FROM client_ledger WHERE client_id = c.id
+) l ON TRUE
 LEFT JOIN LATERAL (
     SELECT
         COUNT(*) FILTER (WHERE o.status = ANY($1::text[])) AS active_orders,
@@ -42,9 +47,12 @@ LIMIT 1000
 _STATS_SQL = """
 SELECT
     COALESCE(SUM(o.purchase_price_usd + o.commission_usd - COALESCE(p.paid, 0))
-        FILTER (WHERE o.status <> ALL($2::text[]) AND o.commission_usd IS NOT NULL), 0) AS debt,
+        FILTER (WHERE o.status <> ALL($2::text[]) AND o.commission_usd IS NOT NULL), 0)
+    + (SELECT GREATEST(COALESCE(SUM(purchase_usd + income_usd - paid_usd), 0), 0)
+       FROM client_ledger WHERE client_id = $1) AS debt,
     COALESCE(SUM(o.commission_usd)
-        FILTER (WHERE o.closed_at IS NOT NULL OR o.refunded_at IS NOT NULL), 0) AS earned,
+        FILTER (WHERE o.closed_at IS NOT NULL OR o.refunded_at IS NOT NULL), 0)
+    + (SELECT COALESCE(SUM(income_usd), 0) FROM client_ledger WHERE client_id = $1) AS earned,
     COUNT(*) FILTER (WHERE o.status = ANY($3::text[])) AS active_orders
 FROM orders o
 LEFT JOIN LATERAL (SELECT SUM(amount_usd) AS paid FROM payments WHERE order_id = o.id) p ON TRUE
@@ -104,7 +112,7 @@ class PgClientRepository:
         try:
             await self._conn.execute("DELETE FROM clients WHERE id = $1", client_id)
         except asyncpg.ForeignKeyViolationError as exc:
-            raise EntityInUseError("У клиента есть заказы — удалить нельзя") from exc
+            raise EntityInUseError("У клиента есть заказы или лента — удалить нельзя") from exc
 
     async def stats(self, client_id: int) -> ClientStats:
         row = await self._conn.fetchrow(_STATS_SQL, client_id, _EXCLUDED_FROM_DEBT, _ACTIVE)

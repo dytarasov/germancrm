@@ -5,12 +5,13 @@ from typing import Any
 
 from crm.application.interfaces.repositories import (
     ClientRepository,
+    LedgerRepository,
     OrderFilters,
     OrderRepository,
 )
 from crm.application.interfaces.uow import UnitOfWork
 from crm.domain.exceptions import NotFoundError
-from crm.domain.models import Client, ClientListItem, ClientStats, OrderListRow
+from crm.domain.models import Client, ClientListItem, ClientStats, LedgerEntry, OrderListRow
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,12 +19,20 @@ class ClientDetail:
     client: Client
     orders: list[OrderListRow]
     stats: ClientStats
+    ledger: list[LedgerEntry]
 
 
 class ClientService:
-    def __init__(self, clients: ClientRepository, orders: OrderRepository, uow: UnitOfWork) -> None:
+    def __init__(
+        self,
+        clients: ClientRepository,
+        orders: OrderRepository,
+        ledger: LedgerRepository,
+        uow: UnitOfWork,
+    ) -> None:
         self._clients = clients
         self._orders = orders
+        self._ledger = ledger
         self._uow = uow
 
     async def create(
@@ -48,7 +57,8 @@ class ClientService:
             raise NotFoundError.entity("Клиент", client_id)
         orders = await self._orders.list(OrderFilters(client_id=client_id))
         stats = await self._clients.stats(client_id)
-        return ClientDetail(client=client, orders=orders, stats=stats)
+        ledger = await self._ledger.list_for_client(client_id)
+        return ClientDetail(client=client, orders=orders, stats=stats, ledger=ledger)
 
     async def update(self, client_id: int, fields: dict[str, Any]) -> Client:
         async with self._uow:

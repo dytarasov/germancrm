@@ -40,6 +40,7 @@ async def money_report(
         orders=[
             MoneyOrderRowOut(
                 id=o.id,
+                client_id=o.client_id,
                 client_name=o.client_name,
                 store=o.store,
                 items=o.items,

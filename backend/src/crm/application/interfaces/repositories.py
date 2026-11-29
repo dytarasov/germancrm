@@ -19,6 +19,7 @@ from crm.domain.models import (
     Flight,
     GmailCredentials,
     GmailSyncState,
+    LedgerEntry,
     LoginBan,
     MoneyReportOrderRow,
     MonthMoneyRow,
@@ -175,6 +176,18 @@ class PaymentRepository(Protocol):
     async def delete(self, payment_id: int) -> None: ...
 
     async def sum_for_order(self, order_id: int) -> Decimal: ...
+
+
+class LedgerRepository(Protocol):
+    async def add(self, *, client_id: int, fields: dict[str, Any]) -> LedgerEntry: ...
+
+    async def get(self, entry_id: int) -> LedgerEntry | None: ...
+
+    async def list_for_client(self, client_id: int) -> list[LedgerEntry]: ...
+
+    async def update(self, entry_id: int, fields: dict[str, Any]) -> LedgerEntry | None: ...
+
+    async def delete(self, entry_id: int) -> None: ...
 
 
 class FlightRepository(Protocol):

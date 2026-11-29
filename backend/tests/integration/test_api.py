@@ -469,3 +469,63 @@ async def test_create_order_with_weight_date_and_comment(authed):
     assert float(body["commission_usd"]) == 75.0  # 1.5 кг × тариф $50
     assert body["purchased_on"] == "2026-10-01"
     assert body["comment"] == "подарок"
+
+
+async def test_client_ledger_balance_debt_and_profit(authed):
+    """Лента клиента без заказов: долг = закупки + доставки − оплаты,
+    доход (комиссия и доставка) идёт в прибыль по дате строки."""
+    resp = await authed.post("/api/clients", json={"name": "Оптовик"})
+    client_id = resp.json()["id"]
+    today = (await authed.get("/api/dashboard")).json()
+    base_debt = float(today["clients_debt_usd"])
+
+    url = f"/api/clients/{client_id}/ledger"
+    resp = await authed.post(
+        url, json={"kind": "purchase", "purchase_usd": "200", "income_usd": "20"}
+    )
+    assert resp.status_code == 201
+    resp = await authed.post(
+        url, json={"kind": "delivery", "income_usd": "500", "weight_kg": "10", "paid_usd": "99"}
+    )
+    assert resp.status_code == 201
+    delivery = resp.json()
+    assert float(delivery["paid_usd"]) == 0  # у доставки оплаты нет — сервер обнуляет
+    resp = await authed.post(url, json={"kind": "payment", "paid_usd": "300"})
+    payment_id = resp.json()["id"]
+
+    # невалидные строки
+    assert (await authed.post(url, json={"kind": "payment"})).status_code == 422
+    assert (await authed.post(url, json={"kind": "delivery"})).status_code == 422
+
+    detail = (await authed.get(f"/api/clients/{client_id}")).json()
+    assert len(detail["ledger"]) == 3
+    assert float(detail["debt_usd"]) == 420  # 200 + 20 + 500 − 300
+    assert float(detail["earned_usd"]) == 520
+
+    clients = (await authed.get("/api/clients")).json()
+    assert float(next(c for c in clients if c["id"] == client_id)["debt_usd"]) == 420
+
+    dash = (await authed.get("/api/dashboard")).json()
+    assert float(dash["clients_debt_usd"]) == base_debt + 420
+    assert float(dash["month_commissions_usd"]) == 520
+
+    report = (
+        await authed.get(
+            "/api/reports/money",
+            params={"from": str(TODAY.replace(day=1)), "to": str(TODAY)},
+        )
+    ).json()
+    assert float(report["commissions_usd"]) == 520
+    assert {o["id"] for o in report["orders"]} == {None}
+    assert {o["client_id"] for o in report["orders"]} == {client_id}
+
+    # переплата не уходит в минус долга
+    resp = await authed.patch(f"/api/ledger/{payment_id}", json={"paid_usd": "1000"})
+    assert resp.status_code == 200
+    detail = (await authed.get(f"/api/clients/{client_id}")).json()
+    assert float(detail["debt_usd"]) == 0
+
+    # клиента с лентой не удалить; строку — можно
+    assert (await authed.delete(f"/api/clients/{client_id}")).status_code == 409
+    assert (await authed.delete(f"/api/ledger/{payment_id}")).status_code == 204
+    assert (await authed.delete(f"/api/ledger/{payment_id}")).status_code == 404

@@ -5,12 +5,14 @@ from dishka.integrations.fastapi import DishkaRoute
 from fastapi import APIRouter, Depends
 
 from crm.application.services.client_service import ClientService
+from crm.application.services.ledger_service import LedgerService
 from crm.domain.clock import business_today
 from crm.presentation.auth import require_auth
 from crm.presentation.mappers.api_mappers import (
     client_detail_to_out,
     client_item_to_out,
     client_to_out,
+    ledger_to_out,
 )
 from crm.presentation.schemas.clients import (
     ClientCreate,
@@ -18,6 +20,8 @@ from crm.presentation.schemas.clients import (
     ClientListItemOut,
     ClientOut,
     ClientUpdate,
+    LedgerEntryIn,
+    LedgerEntryOut,
 )
 
 router = APIRouter(
@@ -57,3 +61,10 @@ async def update_client(
 @router.delete("/{client_id}", status_code=204)
 async def delete_client(client_id: int, svc: FromDishka[ClientService]) -> None:
     await svc.delete(client_id)
+
+
+@router.post("/{client_id}/ledger", response_model=LedgerEntryOut, status_code=201)
+async def add_ledger_entry(
+    client_id: int, payload: LedgerEntryIn, svc: FromDishka[LedgerService]
+) -> LedgerEntryOut:
+    return ledger_to_out(await svc.add(client_id, payload.model_dump()))

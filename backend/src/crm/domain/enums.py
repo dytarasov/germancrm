@@ -12,6 +12,12 @@ class OrderStatus(StrEnum):
     REFUNDED = "refunded"
 
 
+class LedgerKind(StrEnum):
+    PURCHASE = "purchase"
+    DELIVERY = "delivery"
+    PAYMENT = "payment"
+
+
 class StatusSource(StrEnum):
     AUTO = "auto"
     MANUAL = "manual"

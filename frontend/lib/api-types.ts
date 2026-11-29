@@ -141,6 +141,21 @@ export interface ClientDetail {
   orders: OrderListItem[];
   debt_usd: string;
   earned_usd: string;
+  ledger: LedgerEntry[];
+}
+
+export type LedgerKind = "purchase" | "delivery" | "payment";
+
+export interface LedgerEntry {
+  id: number;
+  client_id: number;
+  entry_on: string;
+  kind: LedgerKind;
+  purchase_usd: string;
+  income_usd: string;
+  paid_usd: string;
+  weight_kg: string | null;
+  comment: string | null;
 }
 
 export interface Flight {
@@ -184,7 +199,9 @@ export interface Dashboard {
 }
 
 export interface MoneyReportOrder {
-  id: number;
+  /** null — строка ленты клиента, не заказ */
+  id: number | null;
+  client_id: number;
   client_name: string;
   store: string;
   items: string;

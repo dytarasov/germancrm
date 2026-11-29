@@ -137,10 +137,10 @@ export default function MoneyPage() {
                 <p className="text-[12.5px] text-muted">За период не закрыто ни одного заказа</p>
               ) : (
                 <ul className="divide-y divide-line/60">
-                  {data.orders.map((o) => (
-                    <li key={o.id}>
+                  {data.orders.map((o, i) => (
+                    <li key={o.id ?? `l${i}`}>
                       <Link
-                        href={`/orders/${o.id}`}
+                        href={o.id === null ? `/clients/${o.client_id}` : `/orders/${o.id}`}
                         className="flex items-baseline justify-between gap-3 py-2 hover:bg-surface2/50"
                       >
                         <span className="min-w-0">

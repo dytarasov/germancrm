@@ -11,6 +11,7 @@ import { Button, Card, cx } from "@/components/ui";
 import { InlineField } from "@/components/inline-field";
 import { NoCommissionBadge, StatusBadge } from "@/components/status-badge";
 import { NewOrderModal } from "@/components/new-order-modal";
+import { ClientLedger } from "@/components/client-ledger";
 import { toastError, toastSaved } from "@/components/toasts";
 
 const num = (v: string | null) => (v === null ? 0 : parseFloat(v));
@@ -32,7 +33,9 @@ function DueCell({ o }: { o: OrderListItem }) {
     <span
       className={cx(
         "tnum",
-        due !== null && due > 0 ? "font-semibold text-amber-700 dark:text-amber-400" : "text-muted",
+        due !== null && due > 0
+          ? "font-semibold text-amber-700 dark:text-amber-400"
+          : "text-muted",
       )}
     >
       {due === null ? "—" : fmtMoney(due)}
@@ -83,7 +86,9 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
                   muted(o),
                 )}
               >
-                <td className="px-3 py-2 whitespace-nowrap">{fmtDateFull(o.purchased_on)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  {fmtDateFull(o.purchased_on)}
+                </td>
                 <td className="max-w-64 px-3 py-2">
                   <div className="truncate font-medium">
                     {o.store}
@@ -93,15 +98,23 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
                       </span>
                     )}
                   </div>
-                  <div className="truncate text-[12px] text-muted">{o.items}</div>
+                  <div className="truncate text-[12px] text-muted">
+                    {o.items}
+                  </div>
                 </td>
                 <td className="px-3 py-2 text-right tnum">
                   {fmtMoney(o.purchase_price_usd)}
                 </td>
                 <td className="px-3 py-2 text-right tnum">
-                  {o.commission_usd === null ? <NoCommissionBadge /> : fmtMoney(o.commission_usd)}
+                  {o.commission_usd === null ? (
+                    <NoCommissionBadge />
+                  ) : (
+                    fmtMoney(o.commission_usd)
+                  )}
                 </td>
-                <td className="px-3 py-2 text-right tnum">{fmtMoney(o.paid_usd)}</td>
+                <td className="px-3 py-2 text-right tnum">
+                  {fmtMoney(o.paid_usd)}
+                </td>
                 <td className="px-3 py-2 text-right">
                   <DueCell o={o} />
                 </td>
@@ -115,10 +128,16 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
             <tr className="border-t border-line bg-surface2/50 text-[13px] font-semibold">
               <td className="px-3 py-2" colSpan={2}>
                 Итого
-                <span className="ml-2 text-[12px] font-normal text-muted">без отменённых</span>
+                <span className="ml-2 text-[12px] font-normal text-muted">
+                  без отменённых
+                </span>
               </td>
-              <td className="px-3 py-2 text-right tnum">{fmtMoney(t.purchase)}</td>
-              <td className="px-3 py-2 text-right tnum">{fmtMoney(t.commission)}</td>
+              <td className="px-3 py-2 text-right tnum">
+                {fmtMoney(t.purchase)}
+              </td>
+              <td className="px-3 py-2 text-right tnum">
+                {fmtMoney(t.commission)}
+              </td>
               <td className="px-3 py-2 text-right tnum">{fmtMoney(t.paid)}</td>
               <td colSpan={2} />
             </tr>
@@ -129,7 +148,10 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
       <ul className="divide-y divide-line/60 sm:hidden">
         {sorted.map((o) => (
           <li key={o.id} className={cx(muted(o))}>
-            <Link href={`/orders/${o.id}`} className="block px-3 py-3 active:bg-surface2/60">
+            <Link
+              href={`/orders/${o.id}`}
+              className="block px-3 py-3 active:bg-surface2/60"
+            >
               <div className="flex items-baseline justify-between gap-2">
                 <span className="min-w-0 truncate text-[14px] font-medium">
                   {o.store}
@@ -145,7 +167,9 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
               </div>
               <div className="truncate text-[12.5px] text-muted">{o.items}</div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-                <span className="tnum">зак. {fmtMoney(o.purchase_price_usd)}</span>
+                <span className="tnum">
+                  зак. {fmtMoney(o.purchase_price_usd)}
+                </span>
                 {o.commission_usd === null ? (
                   <NoCommissionBadge />
                 ) : (
@@ -153,7 +177,9 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
                     ком. {fmtMoney(o.commission_usd)}
                   </span>
                 )}
-                <span className="text-muted tnum">внес. {fmtMoney(o.paid_usd)}</span>
+                <span className="text-muted tnum">
+                  внес. {fmtMoney(o.paid_usd)}
+                </span>
                 <span className="ml-auto">
                   <DueCell o={o} />
                 </span>
@@ -181,7 +207,9 @@ function MoneyRow({
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[12.5px] text-muted">{label}</span>
-        <span className={cx("text-[15px] font-semibold tnum", className)}>{value}</span>
+        <span className={cx("text-[15px] font-semibold tnum", className)}>
+          {value}
+        </span>
       </div>
       {sub && <div className="text-right text-[11.5px] text-muted">{sub}</div>}
     </div>
@@ -210,15 +238,20 @@ export default function ClientPage() {
   });
 
   if (isLoading || !data)
-    return <p className="py-16 text-center text-[13px] text-muted">Загрузка…</p>;
+    return (
+      <p className="py-16 text-center text-[13px] text-muted">Загрузка…</p>
+    );
 
   const c = data.client;
   const tg = telegramLink(c.telegram_url);
   const t = totals(data.orders);
-  // Бэкенд удаляет только клиента без заказов (иначе 409) — кнопку при заказах гасим заранее.
-  const hasOrders = data.orders.length > 0;
+  // Бэкенд удаляет только клиента без заказов и ленты (иначе 409) — кнопку гасим заранее.
+  const hasOrders = data.orders.length > 0 || data.ledger.length > 0;
   const remove = () => {
-    if (!window.confirm(`Удалить клиента «${c.name}»? Вернуть его будет нельзя.`)) return;
+    if (
+      !window.confirm(`Удалить клиента «${c.name}»? Вернуть его будет нельзя.`)
+    )
+      return;
     api
       .del(`/api/clients/${clientId}`)
       .then(() => {
@@ -248,14 +281,22 @@ export default function ClientPage() {
             {tg.label} · написать в Telegram →
           </a>
         )}
-        <Button variant="primary" className="ml-auto" onClick={() => setNewOrder(true)}>
+        <Button
+          variant="primary"
+          className="ml-auto"
+          onClick={() => setNewOrder(true)}
+        >
           Новый заказ
         </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <Card className="grid grid-cols-1 gap-x-4 gap-y-3 p-4 sm:grid-cols-2 lg:col-span-2">
-          <InlineField label="Имя" value={c.name} onSave={(v) => v && save("name", v, c.name)} />
+          <InlineField
+            label="Имя"
+            value={c.name}
+            onSave={(v) => v && save("name", v, c.name)}
+          />
           <InlineField
             label="Telegram"
             value={c.telegram_url}
@@ -267,20 +308,36 @@ export default function ClientPage() {
             value={c.contacts}
             onSave={(v) => save("contacts", v, c.contacts)}
           />
-          <InlineField label="Заметка" value={c.note} onSave={(v) => save("note", v, c.note)} />
+          <InlineField
+            label="Заметка"
+            value={c.note}
+            onSave={(v) => save("note", v, c.note)}
+          />
         </Card>
         <Card className="space-y-2.5 p-4">
-          <MoneyRow
-            label="Внесено всего"
-            value={fmtMoney(t.paid)}
-            sub={`за закупки на ${fmtMoney(t.purchase)}`}
-          />
-          <MoneyRow
-            label="Комиссионная часть"
-            value={fmtMoney(t.commission)}
-            sub={t.noCommission > 0 ? `ещё ${t.noCommission} зак. без комиссии` : undefined}
-          />
-          <div className="border-t border-line pt-2.5">
+          {data.orders.length > 0 && (
+            <>
+              <MoneyRow
+                label="Внесено всего"
+                value={fmtMoney(t.paid)}
+                sub={`за закупки на ${fmtMoney(t.purchase)}`}
+              />
+              <MoneyRow
+                label="Комиссионная часть"
+                value={fmtMoney(t.commission)}
+                sub={
+                  t.noCommission > 0
+                    ? `ещё ${t.noCommission} зак. без комиссии`
+                    : undefined
+                }
+              />
+            </>
+          )}
+          <div
+            className={cx(
+              data.orders.length > 0 && "border-t border-line pt-2.5",
+            )}
+          >
             <MoneyRow label="Долг" value={fmtMoney(data.debt_usd)} />
           </div>
           <MoneyRow
@@ -291,18 +348,24 @@ export default function ClientPage() {
         </Card>
       </div>
 
-      <Card>
-        {data.orders.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-muted">Заказов пока нет</p>
-        ) : (
-          <ClientOrders orders={data.orders} />
-        )}
-      </Card>
+      {(data.orders.length > 0 || data.ledger.length === 0) && (
+        <Card>
+          {data.orders.length === 0 ? (
+            <p className="py-8 text-center text-[13px] text-muted">
+              Заказов пока нет
+            </p>
+          ) : (
+            <ClientOrders orders={data.orders} />
+          )}
+        </Card>
+      )}
+
+      <ClientLedger clientId={clientId} entries={data.ledger} />
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {hasOrders && (
           <span className="text-[12px] text-muted">
-            У клиента есть заказы — удалить нельзя
+            У клиента есть заказы или лента — удалить нельзя
           </span>
         )}
         <Button variant="danger" disabled={hasOrders} onClick={remove}>

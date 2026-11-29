@@ -17,6 +17,7 @@ from crm.domain.models import (
     EmailEventRow,
     EmailLogEntry,
     Flight,
+    LedgerEntry,
     MailHealth,
     OrderListRow,
     Payment,
@@ -24,7 +25,12 @@ from crm.domain.models import (
     Suborder,
     Track,
 )
-from crm.presentation.schemas.clients import ClientDetailOut, ClientListItemOut, ClientOut
+from crm.presentation.schemas.clients import (
+    ClientDetailOut,
+    ClientListItemOut,
+    ClientOut,
+    LedgerEntryOut,
+)
 from crm.presentation.schemas.dashboard import MailHealthOut
 from crm.presentation.schemas.flights import FlightDetailOut, FlightOut
 from crm.presentation.schemas.mail import EmailDetailOut, EmailRowOut, MailEventOut
@@ -69,6 +75,21 @@ def client_detail_to_out(detail: ClientDetail, today: date) -> ClientDetailOut:
         orders=[order_row_to_out(r, today) for r in detail.orders],
         debt_usd=detail.stats.debt_usd,
         earned_usd=detail.stats.earned_usd,
+        ledger=[ledger_to_out(e) for e in detail.ledger],
+    )
+
+
+def ledger_to_out(e: LedgerEntry) -> LedgerEntryOut:
+    return LedgerEntryOut(
+        id=e.id,
+        client_id=e.client_id,
+        entry_on=e.entry_on,
+        kind=e.kind.value,
+        purchase_usd=e.purchase_usd,
+        income_usd=e.income_usd,
+        paid_usd=e.paid_usd,
+        weight_kg=e.weight_kg,
+        comment=e.comment,
     )
 
 

@@ -29,21 +29,35 @@ class PgReportRepository:
             date_from,
             date_to,
         )
+        ledger = await self._conn.fetchval(
+            "SELECT COALESCE(SUM(income_usd), 0) FROM client_ledger "
+            "WHERE entry_on BETWEEN $1 AND $2",
+            date_from,
+            date_to,
+        )
         flights = await self._conn.fetchval(
             "SELECT COALESCE(SUM(cost_usd), 0) FROM flights "
             "WHERE departed_on BETWEEN $1 AND $2",
             date_from,
             date_to,
         )
-        return commissions or Decimal("0"), flights or Decimal("0")
+        return (commissions or Decimal("0")) + (ledger or Decimal("0")), flights or Decimal("0")
 
     async def money_orders(self, date_from: date, date_to: date) -> list[MoneyReportOrderRow]:
         rows = await self._conn.fetch(
             f"""
-            SELECT o.id, c.name AS client_name, o.store, o.items, o.commission_usd, o.closed_at
+            SELECT o.id, o.client_id, c.name AS client_name, o.store, o.items,
+                   o.commission_usd, o.closed_at, COALESCE(o.closed_at, o.refunded_at) AS sort_at
             FROM orders o JOIN clients c ON c.id = o.client_id
             WHERE {_PERIOD_COND}
-            ORDER BY COALESCE(o.closed_at, o.refunded_at) DESC
+            UNION ALL
+            SELECT NULL, l.client_id, c.name, 'лента клиента',
+                   COALESCE(l.comment, CASE l.kind WHEN 'delivery' THEN 'Доставка' ELSE 'Закупка' END),
+                   l.income_usd, l.entry_on::timestamp AT TIME ZONE 'Europe/Moscow',
+                   l.entry_on::timestamp AT TIME ZONE 'Europe/Moscow'
+            FROM client_ledger l JOIN clients c ON c.id = l.client_id
+            WHERE l.income_usd > 0 AND l.entry_on BETWEEN $1 AND $2
+            ORDER BY sort_at DESC
             """,
             date_from,
             date_to,
@@ -51,6 +65,7 @@ class PgReportRepository:
         return [
             MoneyReportOrderRow(
                 id=r["id"],
+                client_id=r["client_id"],
                 client_name=r["client_name"],
                 store=r["store"],
                 items=r["items"],
@@ -77,6 +92,16 @@ class PgReportRepository:
             date_from,
             date_to,
         )
+        ledger_rows = await self._conn.fetch(
+            """
+            SELECT to_char(date_trunc('month', entry_on), 'YYYY-MM') AS month,
+                   SUM(income_usd) AS total
+            FROM client_ledger WHERE entry_on BETWEEN $1 AND $2
+            GROUP BY 1
+            """,
+            date_from,
+            date_to,
+        )
         flight_rows = await self._conn.fetch(
             """
             SELECT to_char(date_trunc('month', departed_on), 'YYYY-MM') AS month,
@@ -90,6 +115,11 @@ class PgReportRepository:
         months: dict[str, dict[str, Decimal]] = {}
         for r in commission_rows:
             months.setdefault(r["month"], {})["commissions"] = r["total"] or Decimal("0")
+        for r in ledger_rows:
+            bucket = months.setdefault(r["month"], {})
+            bucket["commissions"] = bucket.get("commissions", Decimal("0")) + (
+                r["total"] or Decimal("0")
+            )
         for r in flight_rows:
             months.setdefault(r["month"], {})["flights"] = r["total"] or Decimal("0")
         return [

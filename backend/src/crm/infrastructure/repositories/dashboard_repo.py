@@ -19,13 +19,18 @@ SELECT
     (SELECT COALESCE(SUM(o.purchase_price_usd + o.commission_usd - COALESCE(p.paid, 0)), 0)
        FROM orders o
        LEFT JOIN LATERAL (SELECT SUM(amount_usd) AS paid FROM payments WHERE order_id = o.id) p ON TRUE
-       WHERE o.status <> ALL($4::text[]) AND o.commission_usd IS NOT NULL) AS debt,
+       WHERE o.status <> ALL($4::text[]) AND o.commission_usd IS NOT NULL)
+    + (SELECT COALESCE(SUM(GREATEST(due, 0)), 0) FROM (
+           SELECT SUM(purchase_usd + income_usd - paid_usd) AS due
+           FROM client_ledger GROUP BY client_id) l) AS debt,
     (SELECT COALESCE(SUM(commission_usd), 0) FROM orders
        WHERE commission_usd IS NOT NULL AND (
            ((closed_at AT TIME ZONE 'Europe/Moscow')::date >= $1::date
                AND (closed_at AT TIME ZONE 'Europe/Moscow')::date < $2::date)
            OR ((refunded_at AT TIME ZONE 'Europe/Moscow')::date >= $1::date
                AND (refunded_at AT TIME ZONE 'Europe/Moscow')::date < $2::date)))
+    + (SELECT COALESCE(SUM(income_usd), 0) FROM client_ledger
+       WHERE entry_on >= $1::date AND entry_on < $2::date)
        AS month_commissions,
     (SELECT COALESCE(SUM(cost_usd), 0) FROM flights
        WHERE departed_on >= $1::date AND departed_on < $2::date) AS month_flights

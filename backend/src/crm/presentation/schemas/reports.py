@@ -9,7 +9,8 @@ from crm.presentation.schemas.flights import FlightOut
 
 
 class MoneyOrderRowOut(BaseModel):
-    id: int
+    id: int | None
+    client_id: int
     client_name: str
     store: str
     items: str

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -45,3 +46,36 @@ class ClientDetailOut(BaseModel):
     orders: list[OrderListItemOut]
     debt_usd: Decimal
     earned_usd: Decimal
+    ledger: list[LedgerEntryOut]
+
+
+class LedgerEntryIn(BaseModel):
+    kind: Literal["purchase", "delivery", "payment"]
+    entry_on: date | None = None
+    purchase_usd: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    income_usd: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    paid_usd: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    weight_kg: Decimal | None = Field(default=None, gt=0, max_digits=8, decimal_places=2)
+    comment: str | None = None
+
+
+class LedgerEntryUpdate(BaseModel):
+    kind: Literal["purchase", "delivery", "payment"] | None = None
+    entry_on: date | None = None
+    purchase_usd: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    income_usd: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    paid_usd: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    weight_kg: Decimal | None = Field(default=None, gt=0, max_digits=8, decimal_places=2)
+    comment: str | None = None
+
+
+class LedgerEntryOut(BaseModel):
+    id: int
+    client_id: int
+    entry_on: date
+    kind: str
+    purchase_usd: Decimal
+    income_usd: Decimal
+    paid_usd: Decimal
+    weight_kg: Decimal | None
+    comment: str | None

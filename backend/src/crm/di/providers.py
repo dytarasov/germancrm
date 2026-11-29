@@ -15,6 +15,7 @@ from crm.application.interfaces.repositories import (
     EmailRepository,
     FlightRepository,
     GmailStateRepository,
+    LedgerRepository,
     LoginBanRepository,
     OrderItemRepository,
     OrderRepository,
@@ -30,6 +31,7 @@ from crm.application.services.auth_service import AuthService
 from crm.application.services.client_service import ClientService
 from crm.application.services.dashboard_service import DashboardService
 from crm.application.services.flight_service import FlightService
+from crm.application.services.ledger_service import LedgerService
 from crm.application.services.mail_service import MailService
 from crm.application.services.matching import MatcherService
 from crm.application.services.order_service import OrderService
@@ -49,6 +51,7 @@ from crm.infrastructure.repositories.dashboard_repo import PgDashboardRepository
 from crm.infrastructure.repositories.email_repo import PgEmailRepository
 from crm.infrastructure.repositories.flight_repo import PgFlightRepository
 from crm.infrastructure.repositories.gmail_state_repo import PgGmailStateRepository
+from crm.infrastructure.repositories.ledger_repo import PgLedgerRepository
 from crm.infrastructure.repositories.login_ban_repo import PgLoginBanRepository
 from crm.infrastructure.repositories.order_item_repo import PgOrderItemRepository
 from crm.infrastructure.repositories.order_repo import PgOrderRepository
@@ -124,6 +127,7 @@ class RequestProvider(Provider):
     suborders = provide(PgSuborderRepository, provides=SuborderRepository)
     tracks = provide(PgTrackRepository, provides=TrackRepository)
     payments = provide(PgPaymentRepository, provides=PaymentRepository)
+    ledger = provide(PgLedgerRepository, provides=LedgerRepository)
     flights = provide(PgFlightRepository, provides=FlightRepository)
     history = provide(PgStatusHistoryRepository, provides=StatusHistoryRepository)
     dashboard = provide(PgDashboardRepository, provides=DashboardRepository)
@@ -136,6 +140,7 @@ class RequestProvider(Provider):
     client_service = provide(ClientService)
     track_service = provide(TrackService)
     payment_service = provide(PaymentService)
+    ledger_service = provide(LedgerService)
     flight_service = provide(FlightService)
     dashboard_service = provide(DashboardService)
     report_service = provide(ReportService)

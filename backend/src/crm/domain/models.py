@@ -11,6 +11,7 @@ from crm.domain.enums import (
     EmailAction,
     EmailEventType,
     EmailProcessingStatus,
+    LedgerKind,
     OrderStatus,
     StatusSource,
     TrackMatchStatus,
@@ -147,6 +148,20 @@ class Payment:
     order_id: int
     paid_on: date
     amount_usd: Decimal
+    comment: str | None
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerEntry:
+    id: int
+    client_id: int
+    entry_on: date
+    kind: LedgerKind
+    purchase_usd: Decimal
+    income_usd: Decimal
+    paid_usd: Decimal
+    weight_kg: Decimal | None
     comment: str | None
     created_at: datetime
 
@@ -317,7 +332,8 @@ class MonthMoneyRow:
 
 @dataclass(frozen=True, slots=True)
 class MoneyReportOrderRow:
-    id: int
+    id: int | None  # None — строка ленты клиента, не заказ
+    client_id: int
     client_name: str
     store: str
     items: str

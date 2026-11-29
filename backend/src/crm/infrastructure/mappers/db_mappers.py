@@ -9,6 +9,7 @@ import asyncpg
 from crm.domain.enums import (
     EmailAction,
     EmailProcessingStatus,
+    LedgerKind,
     OrderStatus,
     StatusSource,
     TrackMatchStatus,
@@ -21,6 +22,7 @@ from crm.domain.models import (
     Flight,
     GmailCredentials,
     GmailSyncState,
+    LedgerEntry,
     Order,
     OrderListRow,
     Payment,
@@ -121,6 +123,21 @@ def record_to_track(r: asyncpg.Record) -> Track:
         created_at=r["created_at"],
         updated_at=r["updated_at"],
         resolved_at=r["resolved_at"],
+    )
+
+
+def record_to_ledger(r: asyncpg.Record) -> LedgerEntry:
+    return LedgerEntry(
+        id=r["id"],
+        client_id=r["client_id"],
+        entry_on=r["entry_on"],
+        kind=LedgerKind(r["kind"]),
+        purchase_usd=r["purchase_usd"],
+        income_usd=r["income_usd"],
+        paid_usd=r["paid_usd"],
+        weight_kg=r["weight_kg"],
+        comment=r["comment"],
+        created_at=r["created_at"],
     )
 
 
