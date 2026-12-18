@@ -472,6 +472,7 @@ class OrderService:
                     "weight_kg": None,
                     "est_weight_kg": src.est_weight_kg,
                     "promised_date": src.promised_date,
+                    "delivery_method": src.delivery_method,
                     "comment": src.comment,
                     "status": OrderStatus.PURCHASED,
                     "purchased_on": business_today(),

@@ -65,6 +65,8 @@ class Order:
     closed_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    delivery_method: str | None = None  # "ship" | "pickup", None — не выбран
+    is_urgent: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -33,6 +33,8 @@ export interface OrderListItem {
   /** ожидаемое прибытие едущих к складу посылок (из писем), ориентир */
   eta_on: string | null;
   /** рейс, к которому привязан заказ */
+  delivery_method: DeliveryMethod | null;
+  is_urgent: boolean;
   flight_id: number | null;
 }
 
@@ -328,3 +330,5 @@ export interface TrackSuggestion {
   score: number;
   reasons: string[];
 }
+
+export type DeliveryMethod = "ship" | "pickup";

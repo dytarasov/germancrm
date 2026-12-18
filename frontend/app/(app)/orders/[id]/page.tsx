@@ -9,12 +9,17 @@ import type { Flight, OrderDetail, OrderItem, OrderStatus, Payment, Settings, Su
 import { STATUS_LABEL, isTerminal } from "@/lib/status";
 import { fmtDate, fmtDateTime, fmtMoney, isoToday, safeHref } from "@/lib/format";
 import { trackingUrl } from "@/lib/tracking";
-import { Badge, Button, Card, Field, Input, Section, Spinner, cx } from "@/components/ui";
+import { Badge, Button, Card, Field, Input, Section, Seg, Spinner, cx } from "@/components/ui";
 import { SelectBox } from "@/components/select-box";
 import { Combobox } from "@/components/combobox";
 import { DatePicker, formatDateRu } from "@/components/date-picker";
 import { RouteStepper } from "@/components/route-stepper";
-import { StatusBadge, OverdueBadge } from "@/components/status-badge";
+import {
+  DELIVERY_LABEL,
+  OrderFlags,
+  OverdueBadge,
+  StatusBadge,
+} from "@/components/status-badge";
 import { InlineField } from "@/components/inline-field";
 import { markupHint } from "@/components/new-order-modal";
 import { pushToast, toastError, toastSaved } from "@/components/toasts";
@@ -280,6 +285,7 @@ export default function OrderPage() {
             </h1>
             <StatusBadge status={order.status} />
             {order.is_overdue && <OverdueBadge />}
+            <OrderFlags order={order} />
             {order.copied_from && (
               <Link
                 href={`/orders/${order.copied_from}`}
@@ -301,6 +307,31 @@ export default function OrderPage() {
             </>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[12.5px] text-muted">Получение:</span>
+        <Seg
+          value={order.delivery_method ?? "none"}
+          onChange={(v) =>
+            saveField("delivery_method", v === "none" ? null : v, order.delivery_method)
+          }
+          options={[
+            { value: "none", label: "не выбрано" },
+            { value: "ship", label: DELIVERY_LABEL.ship },
+            { value: "pickup", label: DELIVERY_LABEL.pickup },
+          ]}
+        />
+        <Button
+          aria-pressed={order.is_urgent}
+          className={cx(
+            "h-8",
+            order.is_urgent && "border-red-500 bg-red-500 text-white hover:bg-red-600",
+          )}
+          onClick={() => saveField("is_urgent", !order.is_urgent, order.is_urgent)}
+        >
+          {order.is_urgent ? "Срочно ✓" : "Пометить срочным"}
+        </Button>
       </div>
 
       {/* Маршрут */}

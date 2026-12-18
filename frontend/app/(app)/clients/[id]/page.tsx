@@ -10,7 +10,7 @@ import { fmtDateFull, fmtMoney, telegramLink } from "@/lib/format";
 import { Button, Card, Section, cx } from "@/components/ui";
 import { isTerminal } from "@/lib/status";
 import { InlineField } from "@/components/inline-field";
-import { NoCommissionBadge, StatusBadge } from "@/components/status-badge";
+import { NoCommissionBadge, OrderFlags, StatusBadge } from "@/components/status-badge";
 import { NewOrderModal } from "@/components/new-order-modal";
 import { ClientLedger } from "@/components/client-ledger";
 import { toastError, toastSaved } from "@/components/toasts";
@@ -95,7 +95,10 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
                       </span>
                     )}
                   </div>
-                  <div className="truncate text-[12px] text-muted">{o.items}</div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-[12px] text-muted">{o.items}</span>
+                    <OrderFlags order={o} />
+                  </div>
                 </td>
                 <td className="px-3 py-2 text-right tnum">{fmtMoney(o.purchase_price_usd)}</td>
                 <td className="px-3 py-2 text-right tnum">
@@ -143,7 +146,10 @@ function ClientOrders({ orders }: { orders: OrderListItem[] }) {
                   {fmtDateFull(o.purchased_on)}
                 </span>
               </div>
-              <div className="truncate text-[12.5px] text-muted">{o.items}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-[12.5px] text-muted">{o.items}</span>
+                <OrderFlags order={o} />
+              </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                 <span className="tnum">зак. {fmtMoney(o.purchase_price_usd)}</span>
                 {o.commission_usd === null ? (

@@ -7,7 +7,7 @@ import type { OrderListItem } from "@/lib/api-types";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { flowIndex } from "@/lib/status";
 import { useUrlState } from "@/lib/use-url-state";
-import { NoCommissionBadge, StatusBadge } from "./status-badge";
+import { NoCommissionBadge, OrderFlags, StatusBadge } from "./status-badge";
 import { RouteStepperQuick, useQuickStatus } from "./route-stepper";
 import { cx } from "./ui";
 
@@ -125,7 +125,10 @@ export function OrderRow({ order, showClient }: { order: OrderListItem; showClie
       className="cursor-pointer border-b border-line/60 transition-colors last:border-0 hover:bg-surface2/60"
     >
       <td className="max-w-64 px-3 py-2">
-        <div className="truncate text-[13px] font-medium">{order.items}</div>
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-[13px] font-medium">{order.items}</span>
+          <OrderFlags order={order} />
+        </div>
         <div className="truncate text-[12px] text-muted">
           {order.store}
           {order.suborders_count > 1 && (
@@ -203,7 +206,10 @@ export function OrderCard({ order, showClient }: { order: OrderListItem; showCli
     <li>
       <Link href={`/orders/${order.id}`} className="block px-3 py-3 active:bg-surface2/60">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="min-w-0 truncate text-[14px] font-medium">{order.items}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[14px] font-medium">{order.items}</span>
+            <OrderFlags order={order} />
+          </span>
           <span
             className={cx(
               "shrink-0 text-[13.5px] tnum",

@@ -33,6 +33,8 @@ _INSERTABLE = {
     "copied_from",
     "purchased_on",
     "closed_at",
+    "delivery_method",
+    "is_urgent",
 }
 _UPDATABLE = _INSERTABLE
 
@@ -128,7 +130,7 @@ class PgOrderRepository:
 
         where = f" WHERE {' AND '.join(conds)}" if conds else ""
         rows = await self._conn.fetch(
-            _ROW_SQL + where + " ORDER BY lower(c.name), o.created_at DESC LIMIT 1000"
+            _ROW_SQL + where + " ORDER BY lower(c.name), o.is_urgent DESC, o.created_at DESC LIMIT 1000"
         , *params)
         return [record_to_order_row(r) for r in rows]
 

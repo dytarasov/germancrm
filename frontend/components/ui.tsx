@@ -162,6 +162,7 @@ export function Seg<T extends string>({
       {options.map((o) => (
         <button
           key={o.value}
+          type="button"
           onClick={() => onChange(o.value)}
           className={cx(
             "h-6.5 rounded px-2.5 text-[12.5px] font-medium transition duration-150 ease-out active:scale-[0.96]",

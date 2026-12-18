@@ -66,6 +66,8 @@ def record_to_order(r: asyncpg.Record) -> Order:
         closed_at=r["closed_at"],
         created_at=r["created_at"],
         updated_at=r["updated_at"],
+        delivery_method=r["delivery_method"],
+        is_urgent=r["is_urgent"],
     )
 
 

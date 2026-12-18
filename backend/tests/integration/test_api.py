@@ -529,3 +529,31 @@ async def test_client_ledger_balance_debt_and_profit(authed):
     assert (await authed.delete(f"/api/clients/{client_id}")).status_code == 409
     assert (await authed.delete(f"/api/ledger/{payment_id}")).status_code == 204
     assert (await authed.delete(f"/api/ledger/{payment_id}")).status_code == 404
+
+
+async def test_order_delivery_method_and_urgent(authed):
+    resp = await authed.post("/api/clients", json={"name": "Срочный"})
+    client_id = resp.json()["id"]
+    base = {"client_id": client_id, "store": "eBay", "purchase_price_usd": "10"}
+    resp = await authed.post(
+        "/api/orders",
+        json={**base, "items": "Горит", "is_urgent": True, "delivery_method": "pickup"},
+    )
+    urgent = resp.json()
+    assert urgent["is_urgent"] is True and urgent["delivery_method"] == "pickup"
+    resp = await authed.post("/api/orders", json={**base, "items": "Обычный"})
+    plain = resp.json()
+    assert plain["delivery_method"] is None and plain["is_urgent"] is False
+
+    # срочный создан раньше, но в списке идёт первым
+    rows = (await authed.get("/api/orders", params={"client_id": client_id})).json()
+    assert rows[0]["id"] == urgent["id"]
+
+    resp = await authed.patch(
+        f"/api/orders/{plain['id']}", json={"delivery_method": "ship", "is_urgent": True}
+    )
+    assert resp.json()["delivery_method"] == "ship" and resp.json()["is_urgent"] is True
+    resp = await authed.patch(f"/api/orders/{plain['id']}", json={"delivery_method": None})
+    assert resp.json()["delivery_method"] is None
+    bad = await authed.patch(f"/api/orders/{plain['id']}", json={"delivery_method": "mail"})
+    assert bad.status_code == 422

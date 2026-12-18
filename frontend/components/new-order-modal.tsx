@@ -4,9 +4,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { ClientListItem, OrderDetail, Settings } from "@/lib/api-types";
+import type { ClientListItem, DeliveryMethod, OrderDetail, Settings } from "@/lib/api-types";
 import { fmtMoney } from "@/lib/format";
-import { Button, Field, Input, Modal, Textarea } from "./ui";
+import { Button, Field, Input, Modal, Seg, Textarea } from "./ui";
 import { Combobox } from "./combobox";
 import { DatePicker } from "./date-picker";
 import { toastError } from "./toasts";
@@ -69,6 +69,8 @@ export function NewOrderModal({
   const [estWeight, setEstWeight] = useState("");
   const [weight, setWeight] = useState(""); // фактический — комиссия посчитается по тарифу
   const [promised, setPromised] = useState("");
+  const [delivery, setDelivery] = useState<"none" | DeliveryMethod>("none");
+  const [urgent, setUrgent] = useState(false);
   const [purchasedOn, setPurchasedOn] = useState(""); // пусто = сегодня (решает бэкенд)
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -157,6 +159,8 @@ export function NewOrderModal({
         est_weight_kg: estWeight.trim().replace(",", ".") || undefined,
         weight_kg: weight.trim().replace(",", ".") || undefined,
         promised_date: promised || null,
+        delivery_method: delivery === "none" ? null : delivery,
+        is_urgent: urgent,
         purchased_on: purchasedOn || undefined,
         comment: comment.trim() || undefined,
         links: linkList.length > 0 ? linkList : undefined,
@@ -403,6 +407,27 @@ export function NewOrderModal({
               onChange={(v) => setPromised(v ?? "")}
             />
           </Field>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] font-medium text-muted">Получение</span>
+          <Seg
+            value={delivery}
+            onChange={setDelivery}
+            options={[
+              { value: "none", label: "не выбрано" },
+              { value: "ship", label: "Отправка" },
+              { value: "pickup", label: "Самовывоз" },
+            ]}
+          />
+          <label className="ml-auto flex min-h-8 items-center gap-2 text-[13px]">
+            <input
+              type="checkbox"
+              className="size-4"
+              checked={urgent}
+              onChange={(e) => setUrgent(e.target.checked)}
+            />
+            Срочно
+          </label>
         </div>
         <Field label="Комментарий (необязательно)">
           <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />

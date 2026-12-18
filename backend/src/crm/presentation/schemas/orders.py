@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -52,6 +53,8 @@ class OrderCreate(BaseModel):
     purchased_on: date | None = None
     # ссылки на товары: каждая станет позицией заказа
     links: list[str] = Field(default_factory=list)
+    delivery_method: Literal["ship", "pickup"] | None = None
+    is_urgent: bool = False
 
 
 class OrderItemCreate(BaseModel):
@@ -92,6 +95,8 @@ class OrderUpdate(BaseModel):
     store_order_number: str | None = None
     flight_id: int | None = None
     purchased_on: date | None = None
+    delivery_method: Literal["ship", "pickup"] | None = None
+    is_urgent: bool | None = None
 
 
 class StatusChangeIn(BaseModel):
@@ -143,6 +148,8 @@ class OrderListItemOut(BaseModel):
     eta_on: date | None
     # рейс, к которому привязан заказ: экран рейса ищет «Рейс» без привязки
     flight_id: int | None
+    delivery_method: str | None
+    is_urgent: bool
 
 
 class OrderDetailOut(OrderListItemOut):

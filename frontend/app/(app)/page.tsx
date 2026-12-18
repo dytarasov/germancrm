@@ -248,10 +248,15 @@ export default function DashboardPage() {
   if (isLoading || !data)
     return <p className="py-16 text-center text-[13px] text-muted">Загрузка…</p>;
 
-  // Сверху 6 последних созданных (новые первыми), остальные — по срочности.
+  // Сверху помеченные «Срочно», затем 6 последних созданных (новые первыми), остальные — по срочности.
   const active = activeOrders ?? [];
-  const newestFirst = [...active].sort((a, b) => b.id - a.id);
-  const inProgress = [...newestFirst.slice(0, 6), ...newestFirst.slice(6).sort(byUrgency)];
+  const urgent = active.filter((o) => o.is_urgent).sort(byUrgency);
+  const newestFirst = active.filter((o) => !o.is_urgent).sort((a, b) => b.id - a.id);
+  const inProgress = [
+    ...urgent,
+    ...newestFirst.slice(0, 6),
+    ...newestFirst.slice(6).sort(byUrgency),
+  ];
   const shown = inProgress.filter((o) => matchesFilter(o, filter));
 
   const noCom = data.attention.no_commission.length;
