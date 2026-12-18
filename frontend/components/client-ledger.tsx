@@ -28,23 +28,19 @@ const num = (v: string) => parseFloat(v.replace(",", ".")) || 0;
 
 /** Как строка двигает баланс клиента: оплата +, закупка и доставка −. */
 const delta = (e: LedgerEntry) =>
-  parseFloat(e.paid_usd) -
-  parseFloat(e.purchase_usd) -
-  parseFloat(e.income_usd);
+  parseFloat(e.paid_usd) - parseFloat(e.purchase_usd) - parseFloat(e.income_usd);
 
 function detail(e: LedgerEntry): string {
   if (e.kind === "purchase")
     return parseFloat(e.income_usd) > 0
       ? `${fmtMoney(e.purchase_usd)} + ком. ${fmtMoney(e.income_usd)}`
       : "";
-  if (e.kind === "delivery" && e.weight_kg)
-    return `${parseFloat(e.weight_kg)} кг`;
+  if (e.kind === "delivery" && e.weight_kg) return `${parseFloat(e.weight_kg)} кг`;
   return "";
 }
 
 function Balance({ value }: { value: number }) {
-  if (Math.abs(value) < 0.005)
-    return <span className="text-muted tnum">0</span>;
+  if (Math.abs(value) < 0.005) return <span className="text-muted tnum">0</span>;
   return value < 0 ? (
     <span className="font-semibold text-amber-700 tnum dark:text-amber-400">
       долг {fmtMoney(-value)}
@@ -93,13 +89,7 @@ function toForm(e: LedgerEntry): Form {
 }
 
 /** Лента клиента: закупки, доставки и оплаты без привязки к заказам, с остатком после каждой строки. */
-export function ClientLedger({
-  clientId,
-  entries,
-}: {
-  clientId: number;
-  entries: LedgerEntry[];
-}) {
+export function ClientLedger({ clientId, entries }: { clientId: number; entries: LedgerEntry[] }) {
   const qc = useQueryClient();
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -115,8 +105,7 @@ export function ClientLedger({
 
   // доставка: сумма = вес × тариф, пока её не вписали руками
   const deliverySum =
-    f.income ||
-    (num(f.weight) && num(rate) ? String(num(f.weight) * num(rate)) : "");
+    f.income || (num(f.weight) && num(rate) ? String(num(f.weight) * num(rate)) : "");
 
   // остаток после каждой строки — считаем от старых к новым, показываем новые сверху
   let running = 0;
@@ -143,10 +132,7 @@ export function ClientLedger({
           ? num(deliverySum).toFixed(2)
           : null,
     paid_usd: f.kind === "payment" ? num(f.paid).toFixed(2) : null,
-    weight_kg:
-      f.kind === "delivery" && f.weight.trim()
-        ? num(f.weight).toFixed(2)
-        : null,
+    weight_kg: f.kind === "delivery" && f.weight.trim() ? num(f.weight).toFixed(2) : null,
     comment: f.comment.trim() || null,
   });
 
@@ -168,10 +154,7 @@ export function ClientLedger({
         : api.patch(`/api/ledger/${editing}`, body());
     req
       .then(() => {
-        toastSaved(
-          undefined,
-          editing === null ? "Строка добавлена" : "Строка исправлена",
-        );
+        toastSaved(undefined, editing === null ? "Строка добавлена" : "Строка исправлена");
         reset();
         reload();
       })
@@ -204,12 +187,7 @@ export function ClientLedger({
       .catch((err) => toastError(err.message));
   };
 
-  const money = (
-    label: string,
-    value: string,
-    onChange: (v: string) => void,
-    hint?: string,
-  ) => (
+  const money = (label: string, value: string, onChange: (v: string) => void, hint?: string) => (
     <Field label={label}>
       <Input
         className="tnum"
@@ -245,9 +223,7 @@ export function ClientLedger({
                 { value: "payment", label: "Оплата" },
               ]}
             />
-            {editing !== null && (
-              <span className="text-[12.5px] text-muted">Исправляю строку</span>
-            )}
+            {editing !== null && <span className="text-[12.5px] text-muted">Исправляю строку</span>}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="col-span-2 sm:col-span-1">
@@ -261,36 +237,18 @@ export function ClientLedger({
             </div>
             {f.kind === "purchase" && (
               <>
-                {money("Закупка, $", f.purchase, (purchase) =>
-                  set({ purchase }),
-                )}
-                {money(
-                  "Комиссия, $",
-                  f.income,
-                  (income) => set({ income }),
-                  "если есть",
-                )}
+                {money("Закупка, $", f.purchase, (purchase) => set({ purchase }))}
+                {money("Комиссия, $", f.income, (income) => set({ income }), "если есть")}
               </>
             )}
             {f.kind === "delivery" && (
               <>
                 {money("Вес, кг", f.weight, (weight) => set({ weight }))}
-                {money(
-                  "Тариф, $/кг",
-                  f.rate,
-                  (r) => set({ rate: r }),
-                  defaultRate,
-                )}
-                {money(
-                  "Сумма, $",
-                  f.income,
-                  (income) => set({ income }),
-                  deliverySum || "0.00",
-                )}
+                {money("Тариф, $/кг", f.rate, (r) => set({ rate: r }), defaultRate)}
+                {money("Сумма, $", f.income, (income) => set({ income }), deliverySum || "0.00")}
               </>
             )}
-            {f.kind === "payment" &&
-              money("Сумма, $", f.paid, (paid) => set({ paid }))}
+            {f.kind === "payment" && money("Сумма, $", f.paid, (paid) => set({ paid }))}
           </div>
           <Field label="Комментарий">
             <Input
@@ -324,8 +282,7 @@ export function ClientLedger({
 
         {rows.length === 0 ? (
           <p className="py-4 text-center text-[13px] text-muted">
-            Строк пока нет. Удобно для клиентов, которых ведёте не по заказам, а
-            общим остатком.
+            Строк пока нет. Удобно для клиентов, которых ведёте не по заказам, а общим остатком.
           </p>
         ) : (
           <ul className="divide-y divide-line/60">
@@ -340,19 +297,11 @@ export function ClientLedger({
                     editing === e.id && "bg-accent-soft/40",
                   )}
                 >
-                  <span className="w-24 shrink-0 text-muted">
-                    {fmtDate(e.entry_on)}
-                  </span>
-                  <Badge className={KIND[e.kind].cls}>
-                    {KIND[e.kind].label}
-                  </Badge>
+                  <span className="w-24 shrink-0 text-muted">{fmtDate(e.entry_on)}</span>
+                  <Badge className={KIND[e.kind].cls}>{KIND[e.kind].label}</Badge>
                   <span className="min-w-0 flex-1 basis-40">
                     {e.comment ?? <span className="text-muted">—</span>}
-                    {extra && (
-                      <span className="ml-2 text-[12.5px] text-muted">
-                        {extra}
-                      </span>
-                    )}
+                    {extra && <span className="ml-2 text-[12.5px] text-muted">{extra}</span>}
                   </span>
                   <span
                     className={cx(
@@ -377,11 +326,7 @@ export function ClientLedger({
                     >
                       Изменить
                     </Button>
-                    <Button
-                      variant="ghost"
-                      className="h-8 sm:h-7"
-                      onClick={() => remove(e)}
-                    >
+                    <Button variant="ghost" className="h-8 sm:h-7" onClick={() => remove(e)}>
                       Удалить
                     </Button>
                   </span>
