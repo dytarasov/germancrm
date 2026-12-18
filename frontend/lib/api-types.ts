@@ -26,6 +26,7 @@ export interface OrderListItem {
   weight_kg: string | null;
   promised_date: string | null;
   purchased_on: string;
+  days_in_work: number;
   is_overdue: boolean;
   paid_usd: string;
   due_usd: string | null;

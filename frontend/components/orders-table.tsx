@@ -11,7 +11,7 @@ import { NoCommissionBadge, OrderFlags, StatusBadge } from "./status-badge";
 import { RouteStepperQuick, useQuickStatus } from "./route-stepper";
 import { cx } from "./ui";
 
-export type OrderSortKey = "client" | "status" | "price" | "commission" | "promised" | "due";
+export type OrderSortKey = "client" | "status" | "price" | "commission" | "days" | "due";
 export type OrderSort = { key: OrderSortKey; dir: 1 | -1 } | null;
 
 // Позиция статуса для сортировки: пайплайн по порядку, терминальные — в конец.
@@ -26,7 +26,7 @@ const SORT_VALUE: Record<OrderSortKey, (o: OrderListItem) => string | number | n
   status: statusRank,
   price: (o) => parseFloat(o.purchase_price_usd),
   commission: (o) => (o.commission_usd === null ? null : parseFloat(o.commission_usd)),
-  promised: (o) => o.promised_date,
+  days: (o) => o.days_in_work,
   due: (o) => (o.due_usd === null ? null : parseFloat(o.due_usd)),
 };
 
@@ -99,7 +99,7 @@ export function OrdersTableHead({
         <SortableTh label="Статус" k="status" sort={s} onSort={onSort} />
         <SortableTh label="Закупка" k="price" sort={s} onSort={onSort} right />
         <SortableTh label="Комиссия" k="commission" sort={s} onSort={onSort} right />
-        <SortableTh label="Обещано" k="promised" sort={s} onSort={onSort} right />
+        <SortableTh label="В работе" k="days" sort={s} onSort={onSort} right />
         <SortableTh label="Остаток" k="due" sort={s} onSort={onSort} right />
       </tr>
     </thead>
@@ -169,13 +169,8 @@ export function OrderRow({ order, showClient }: { order: OrderListItem; showClie
       <td className="px-3 py-2 text-right text-[13px] whitespace-nowrap tnum">
         {order.commission_usd === null ? <NoCommissionBadge /> : fmtMoney(order.commission_usd)}
       </td>
-      <td
-        className={cx(
-          "px-3 py-2 text-right text-[12.5px] whitespace-nowrap",
-          order.is_overdue ? "font-semibold text-red-600 dark:text-red-400" : "text-muted",
-        )}
-      >
-        {fmtDate(order.promised_date)}
+      <td className="px-3 py-2 text-right text-[12.5px] whitespace-nowrap">
+        <DaysInWork order={order} />
         {order.eta_on && (
           <div
             className="text-[11.5px] font-normal text-muted"
@@ -196,6 +191,27 @@ export function OrderRow({ order, showClient }: { order: OrderListItem; showClie
         {order.due_usd === null ? "—" : fmtMoney(order.due_usd)}
       </td>
     </tr>
+  );
+}
+
+/** «12 дн.» крупно — сколько заказ в работе; под ним обещанная дата (красная, если просрочена). */
+function DaysInWork({ order }: { order: OrderListItem }) {
+  return (
+    <>
+      <div className="text-[13.5px] font-medium text-ink tnum" title="Дней с покупки">
+        {order.days_in_work} дн.
+      </div>
+      {order.promised_date && (
+        <div
+          className={cx(
+            "text-[11.5px]",
+            order.is_overdue ? "font-semibold text-red-600 dark:text-red-400" : "text-muted",
+          )}
+        >
+          обещ. {fmtDate(order.promised_date)}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -240,13 +256,8 @@ export function OrderCard({ order, showClient }: { order: OrderListItem; showCli
           {/* тап по сегменту меняет статус, а не открывает заказ */}
           <RouteStepperQuick order={order} onSelect={quick.change} busy={quick.busyId === order.id} />
           <StatusBadge status={order.status} />
-          <span
-            className={cx(
-              "ml-auto shrink-0 text-[12.5px] whitespace-nowrap",
-              order.is_overdue ? "font-semibold text-red-600 dark:text-red-400" : "text-muted",
-            )}
-          >
-            {fmtDate(order.promised_date)}
+          <span className="ml-auto shrink-0 text-right text-[12.5px] whitespace-nowrap">
+            <DaysInWork order={order} />
           </span>
         </div>
         <div className="mt-1 truncate text-[12px] text-muted tnum">

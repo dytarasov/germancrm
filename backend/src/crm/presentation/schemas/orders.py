@@ -140,6 +140,7 @@ class OrderListItemOut(BaseModel):
     weight_kg: Decimal | None
     promised_date: date | None
     purchased_on: date
+    days_in_work: int
     is_overdue: bool
     paid_usd: Decimal
     due_usd: Decimal | None

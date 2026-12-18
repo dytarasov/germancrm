@@ -44,7 +44,20 @@ SELECT o.*, c.name AS client_name,
        COALESCE(t.cnt, 0) AS tracks_count,
        COALESCE(s.cnt, 0) AS suborders_count,
        s.numbers AS order_numbers,
-       s.eta_on AS eta_on
+       s.eta_on AS eta_on,
+       CASE WHEN o.status IN ('delivered','closed','cancelled','refunded') THEN COALESCE(
+           -- первый переход в «готово» после последнего возврата в работу
+           (SELECT (MIN(h.changed_at) AT TIME ZONE 'Europe/Moscow')::date
+            FROM order_status_history h
+            WHERE h.order_id = o.id
+              AND h.new_status IN ('delivered','closed','cancelled','refunded')
+              AND h.changed_at > COALESCE(
+                  (SELECT MAX(h2.changed_at) FROM order_status_history h2
+                   WHERE h2.order_id = o.id
+                     AND h2.new_status NOT IN ('delivered','closed','cancelled','refunded')),
+                  '-infinity')),
+           (COALESCE(o.closed_at, o.refunded_at) AT TIME ZONE 'Europe/Moscow')::date
+       ) END AS done_on
 FROM orders o
 JOIN clients c ON c.id = o.client_id
 LEFT JOIN LATERAL (SELECT SUM(amount_usd) AS paid FROM payments WHERE order_id = o.id) p ON TRUE

@@ -110,6 +110,8 @@ class OrderListRow:
     order_numbers: list[str] = field(default_factory=list)
     # ближайший «горизонт» прибытия: MAX(eta_on) по посылкам, что ещё едут к складу
     eta_on: date | None = None
+    # когда заказ доставлен/завершён (для «в работе N дн.»); None — ещё в пути
+    done_on: date | None = None
 
 
 @dataclass(frozen=True, slots=True)

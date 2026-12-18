@@ -557,3 +557,40 @@ async def test_order_delivery_method_and_urgent(authed):
     assert resp.json()["delivery_method"] is None
     bad = await authed.patch(f"/api/orders/{plain['id']}", json={"delivery_method": "mail"})
     assert bad.status_code == 422
+
+
+async def test_days_in_work_stops_at_delivery(authed, pool):
+    resp = await authed.post("/api/clients", json={"name": "Сроки"})
+    client_id = resp.json()["id"]
+    resp = await authed.post(
+        "/api/orders",
+        json={
+            "client_id": client_id,
+            "store": "eBay",
+            "items": "Часы",
+            "purchase_price_usd": "10",
+            "commission_usd": "2",
+            "purchased_on": "2026-01-01",
+        },
+    )
+    order_id = resp.json()["id"]
+    await authed.post(f"/api/orders/{order_id}/status", json={"status": "delivered"})
+    async with pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE order_status_history SET changed_at = CASE new_status "
+            "WHEN 'delivered' THEN timestamptz '2026-01-11 12:00+03' "
+            "ELSE timestamptz '2026-01-01 12:00+03' END WHERE order_id = $1",
+            order_id,
+        )
+    get = lambda: authed.get(f"/api/orders/{order_id}")  # noqa: E731
+    assert (await get()).json()["days_in_work"] == 10
+
+    # закрытие после доставки счётчик не двигает
+    await authed.post(f"/api/orders/{order_id}/close")
+    assert (await get()).json()["days_in_work"] == 10
+    rows = (await authed.get("/api/orders", params={"client_id": client_id})).json()
+    assert rows[0]["days_in_work"] == 10
+
+    # вернули в работу — снова считается до сегодня
+    await authed.post(f"/api/orders/{order_id}/status", json={"status": "in_flight"})
+    assert (await get()).json()["days_in_work"] > 10

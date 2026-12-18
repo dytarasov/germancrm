@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -57,6 +57,7 @@ class OrderDetail:
     history: list[StatusChange]
     order_items: list[OrderItem]
     suborders: list[Suborder]
+    done_on: date | None = None
 
     @property
     def finance(self) -> OrderFinance:
@@ -109,6 +110,7 @@ class OrderService:
             history=await self._history.list_for_order(order_id),
             order_items=await self._items.list_for_order(order_id),
             suborders=await self._suborders.list_for_order(order_id),
+            done_on=row.done_on,
         )
 
     async def list(self, filters: OrderFilters) -> list[OrderListRow]:

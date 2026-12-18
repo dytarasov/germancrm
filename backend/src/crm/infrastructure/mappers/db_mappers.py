@@ -80,6 +80,7 @@ def record_to_order_row(r: asyncpg.Record) -> OrderListRow:
         suborders_count=r["suborders_count"] or 0,
         order_numbers=list(r["order_numbers"] or []),
         eta_on=r["eta_on"],
+        done_on=r["done_on"],
     )
 
 

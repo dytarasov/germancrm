@@ -94,6 +94,11 @@ def aggregate_order_status(
     return min(active, key=flow_index)
 
 
+def days_in_work(purchased_on: date, done_on: date | None, today: date) -> int:
+    """Сколько дней заказ в работе: с покупки до доставки (или закрытия), а пока не доставлен — до сегодня."""
+    return max(((done_on or today) - purchased_on).days, 0)
+
+
 def is_overdue(status: OrderStatus, promised_date: date | None, today: date) -> bool:
     return promised_date is not None and status in OVERDUE_STATUSES and promised_date < today
 

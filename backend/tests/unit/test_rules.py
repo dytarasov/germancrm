@@ -86,3 +86,12 @@ def test_due_is_zero_for_closed_only():
     # переоткрытый заказ снова показывает остаток
     assert rules.due_usd(*args, OrderStatus.DELIVERED) == Decimal("120")
     assert rules.due_usd(*args, OrderStatus.CANCELLED) == Decimal("120")
+
+
+def test_days_in_work_counts_until_done():
+    bought = date(2026, 12, 1)
+    assert rules.days_in_work(bought, None, date(2026, 12, 13)) == 12
+    # доставлен 10-го — счётчик стоит, сколько бы дней ни прошло
+    assert rules.days_in_work(bought, date(2026, 12, 10), date(2027, 1, 30)) == 9
+    # дата покупки в будущем (опечатка) не даёт минус
+    assert rules.days_in_work(date(2026, 12, 20), None, date(2026, 12, 13)) == 0
