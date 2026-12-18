@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebounced } from "@/lib/use-debounced";
+import { useUrlState } from "@/lib/use-url-state";
 import { api } from "@/lib/api";
 import type {
   EmailDetail,
@@ -560,8 +561,8 @@ function JournalRow({ e }: { e: EmailRow }) {
 }
 
 function JournalTab() {
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
+  const [status, setStatus] = useUrlState("status", "");
+  const [search, setSearch] = useUrlState("q", "");
   const debouncedSearch = useDebounced(search.trim());
 
   const { data: rows, isLoading } = useQuery({
@@ -619,7 +620,7 @@ type Tab = "review" | "log" | "events";
 
 export default function MailPage() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>("review");
+  const [tab, setTab] = useUrlState<Tab>("tab", "review");
   const [showFiltered, setShowFiltered] = useState(false);
 
   const { data: health } = useQuery({

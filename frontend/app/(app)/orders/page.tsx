@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebounced } from "@/lib/use-debounced";
+import { useUrlState } from "@/lib/use-url-state";
 import { api } from "@/lib/api";
 import type { ClientListItem, OrderListItem, OrderStatus } from "@/lib/api-types";
 import { STATUS_LABEL } from "@/lib/status";
@@ -27,10 +28,10 @@ const ALL_STATUSES: OrderStatus[] = [
 ];
 
 export default function OrdersPage() {
-  const [seg, setSeg] = useState<SegVal>("active");
-  const [status, setStatus] = useState("");
-  const [clientId, setClientId] = useState("");
-  const [search, setSearch] = useState("");
+  const [seg, setSeg] = useUrlState<SegVal>("seg", "active");
+  const [status, setStatus] = useUrlState("status", "");
+  const [clientId, setClientId] = useUrlState("client", "");
+  const [search, setSearch] = useUrlState("q", "");
   const [modal, setModal] = useState(false);
 
   const debouncedSearch = useDebounced(search.trim());

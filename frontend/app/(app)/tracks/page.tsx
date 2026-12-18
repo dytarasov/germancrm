@@ -1,10 +1,11 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebounced } from "@/lib/use-debounced";
 import { api } from "@/lib/api";
+import { useUrlState } from "@/lib/use-url-state";
 import type { EmailDetail, OrderListItem, Track, TrackSuggestion } from "@/lib/api-types";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { trackingUrl } from "@/lib/tracking";
@@ -199,16 +200,9 @@ function OpenTrackCard({ track, orders }: { track: Track; orders: OrderListItem[
 
 export default function TracksPage() {
   const qc = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlState("search", "");
   const [num, setNum] = useState("");
   const [carrier, setCarrier] = useState("");
-
-  // переход из ленты почты: /tracks?search=<номер> сразу фильтрует список
-  // (window вместо useSearchParams — без Suspense-обёртки для статической страницы)
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("search");
-    if (q) setSearch(q);
-  }, []);
 
   const { data: open } = useQuery({
     queryKey: ["tracks", "open"],

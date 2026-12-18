@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useUrlState } from "@/lib/use-url-state";
 import type { ClientListItem } from "@/lib/api-types";
 import { fmtMoney, telegramLink } from "@/lib/format";
 import { useDebounced } from "@/lib/use-debounced";
@@ -88,7 +89,7 @@ function TelegramCell({ raw }: { raw: string | null }) {
 
 export default function ClientsPage() {
   const router = useRouter();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlState("q", "");
   const [modal, setModal] = useState(false);
 
   const debouncedSearch = useDebounced(search.trim());

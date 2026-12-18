@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { OrderListItem } from "@/lib/api-types";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { flowIndex } from "@/lib/status";
+import { useUrlState } from "@/lib/use-url-state";
 import { NoCommissionBadge, StatusBadge } from "./status-badge";
 import { RouteStepperQuick, useQuickStatus } from "./route-stepper";
 import { cx } from "./ui";
@@ -264,9 +265,13 @@ export function OrdersTable({
   showClient?: boolean;
 }) {
   // Клик по заголовку: по возрастанию → по убыванию → исходный порядок.
-  const [sort, setSort] = useState<OrderSort>(null);
+  // В адресе: ?sort=price / ?sort=-price — «назад» из заказа сохраняет сортировку.
+  const [sortRaw, setSortRaw] = useUrlState("sort", "");
+  const sort: OrderSort = sortRaw
+    ? { key: sortRaw.replace(/^-/, "") as OrderSortKey, dir: sortRaw.startsWith("-") ? -1 : 1 }
+    : null;
   const toggleSort = (k: OrderSortKey) =>
-    setSort((s) => (s?.key !== k ? { key: k, dir: 1 } : s.dir === 1 ? { key: k, dir: -1 } : null));
+    setSortRaw(sort?.key !== k ? k : sort.dir === 1 ? `-${k}` : "");
   const sorted = useMemo(() => sortOrders(orders, sort), [orders, sort]);
   return (
     <>

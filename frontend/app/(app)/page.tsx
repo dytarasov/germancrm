@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
+import { useUrlState } from "@/lib/use-url-state";
 import type { Dashboard, LoginBan, OrderListItem } from "@/lib/api-types";
 import { fmtDateTime, fmtMoney, plural } from "@/lib/format";
 import { STATUS_BAR, STATUS_CHIP, STATUS_LABEL } from "@/lib/status";
@@ -230,7 +231,9 @@ function SecurityBanners() {
 
 export default function DashboardPage() {
   const [newOrder, setNewOrder] = useState(false);
-  const [filter, setFilter] = useState<Filter>(null);
+  const [filterRaw, setFilterRaw] = useUrlState("filter", "");
+  const filter = (filterRaw || null) as Filter;
+  const setFilter = (f: Filter) => setFilterRaw(f ?? "");
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => api.get<Dashboard>("/api/dashboard"),
@@ -255,7 +258,7 @@ export default function DashboardPage() {
   const overdue = data.attention.overdue.length;
   const unmatched = data.attention.unmatched_tracks.length;
   const mail = mailAlerts(data);
-  const toggle = (f: Exclude<Filter, null>) => setFilter((cur) => (cur === f ? null : f));
+  const toggle = (f: Exclude<Filter, null>) => setFilter(filter === f ? null : f);
 
   return (
     <div className="space-y-4">

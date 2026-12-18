@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useUrlState } from "@/lib/use-url-state";
 import type { MoneyReport } from "@/lib/api-types";
 import { fmtDate, fmtDateFull, fmtMoney, fmtMonth, toLocalISO } from "@/lib/format";
 import { Card, Section, Seg } from "@/components/ui";
@@ -14,9 +15,9 @@ type Preset = "month" | "prev" | "year" | "custom";
 const iso = toLocalISO;
 
 export default function MoneyPage() {
-  const [preset, setPreset] = useState<Preset>("month");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
+  const [preset, setPreset] = useUrlState<Preset>("period", "month");
+  const [customFrom, setCustomFrom] = useUrlState("from", "");
+  const [customTo, setCustomTo] = useUrlState("to", "");
 
   const { from, to } = useMemo(() => {
     const now = new Date();

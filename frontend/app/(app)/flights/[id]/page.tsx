@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
+import { useUrlState } from "@/lib/use-url-state";
 import type { FlightDetail, OrderListItem } from "@/lib/api-types";
 import { fmtDateFull, fmtMoney } from "@/lib/format";
 import { Button, Card, Input, cx } from "@/components/ui";
@@ -53,7 +54,7 @@ export default function FlightPage() {
   const flightId = Number(id);
   const router = useRouter();
   const qc = useQueryClient();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useUrlState("q", "");
   // Черновик галок: id → отмечен ли. Пусто = всё как на сервере.
   // На сервер уходит только по «Подтвердить» — одним пакетом.
   const [draft, setDraft] = useState<Map<number, boolean>>(new Map());
